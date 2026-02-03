@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>💙 Walentynki</title>
+
+  <style>
+    :root{
+      --bg1:#07152a;
+      --bg2:#071e3a;
+
+      --card: rgba(255,255,255,.10);
+      --card2: rgba(255,255,255,.16);
+
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.74);
+
+      --accent1:#2aa7ff;
+      --accent2:#7bd5ff;
+
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+      --radius: 26px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      overflow-x:hidden;
+      background:
+        radial-gradient(1200px 800px at 18% 10%, rgba(42,167,255,.25), transparent 60%),
+        radial-gradient(900px 700px at 82% 20%, rgba(123,213,255,.18), transparent 55%),
+        radial-gradient(900px 700px at 50% 90%, rgba(70,120,255,.14), transparent 60%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      position:relative;
+
+      /* kursor normalny */
+      cursor: url("assets/kursor.png") 0 0, auto;
+    }
+
+    .bg-photo{
+      position:fixed; inset:0;
+      background: url("assets/tlo.jpg") center/cover no-repeat;
+      opacity:.12;
+      pointer-events:none;
+      z-index:-3;
+    }
+
+    .wrap{
+      min-height:100%;
+      display:grid;
+      place-items:center;
+      padding:24px;
+      position:relative;
+      z-index:1;
+    }
+
+    .card{
+      width:min(920px, 100%);
+      background: linear-gradient(180deg, var(--card), rgba(255,255,255,.06));
+      border:1px solid rgba(255,255,255,.14);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+      position:relative;
+    }
+
+    .screen{ display:none; padding:28px; }
+    .screen.active{ display:block; }
+
+    .title{
+      margin: 0 0 16px;
+      font-size: clamp(26px, 3.6vw, 44px);
+      line-height: 1.06;
+      letter-spacing: -.02em;
+    }
+
+    .muted{
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* miejsce na grafikę 640x360 = 16:9 */
+    .heroSlot{
+      width: min(640px, 100%);
+      margin: 0 auto 18px;
+      border-radius: 22px;
+      border: 1px dashed rgba(255,255,255,.22);
+      background: rgba(255,255,255,.06);
+      aspect-ratio: 16 / 9;
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+    }
+    .heroSlot img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .heroPlaceholder{
+      padding: 14px 16px;
+      text-align:center;
+      color: rgba(255,255,255,.68);
+      font-size: 14px;
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-top: 18px;
+      position:relative;
+      z-index:2;
+    }
+
+    button{
+      appearance:none;
+      border:0;
+      border-radius:999px;
+      padding: 14px 22px;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: url("assets/kursor.png") 0 0, pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button:hover{
+      cursor: url("assets/kursor_klik.png") 0 0, pointer;
+    }
+    button:active{
+      cursor: url("assets/kursor_klik.png") 0 0, pointer;
+    }
+
+    .yes{
+      color:#021021;
+      background: linear-gradient(90deg, var(--accent2), var(--accent1));
+      box-shadow: 0 12px 30px rgba(42,167,255,.22);
+    }
+    .yes:hover{ filter: brightness(1.05); }
+
+    .no{
+      color: rgba(255,255,255,.9);
+      background: rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.16);
+    }
+
+    .btnPlaceholder{
+      display:inline-block;
+      border-radius:999px;
+    }
+
+    /* latające NIE */
+    #noBtn.flying{
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 5000;
+      transition: left .10s ease-out, top .10s ease-out;
+      will-change: left, top;
+      margin:0;
+    }
+
+    /* latające TAK, rośnie ponad kartę */
+    #yesBtn.flying{
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 5200;
+      transition: left .10s ease-out, top .10s ease-out, transform .10s ease-out;
+      will-change: left, top, transform;
+      margin:0;
+      transform: translate(-50%, -50%) scale(var(--yesScale, 1));
+      transform-origin: center;
+    }
+
+    /* kiedy TAK ma wypełnić ekran */
+    #yesBtn.fullscreen{
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      font-size: clamp(28px, 6vw, 72px);
+      z-index: 6000;
+      transform: translate(-50%, -50%) scale(1) !important;
+    }
+
+    /* RAMKA NA 2 STRONIE: 640x360, 16:9 */
+    .photo{
+      width: min(640px, 100%);
+      justify-self: center;
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.18);
+      background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.02));
+      overflow:hidden;
+      aspect-ratio: 16 / 9;
+    }
+    .photo img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+      opacity:.97;
+    }
+
+    /* nowy układ 2 strony */
+    .loveStack{
+      display:grid;
+      justify-items:center;
+      text-align:center;
+      gap: 14px;
+      padding: 10px 6px 2px;
+    }
+    .loveStack .title{
+      margin: 0;
+    }
+    .loveStack .muted{
+      max-width: 70ch;
+      margin: 0 auto;
+    }
+
+    /* serduszka */
+    .heart{
+      position:fixed;
+      top:-90px;
+      left:0;
+      font-size: 18px;
+      opacity:.22;
+      animation: fall linear forwards;
+      pointer-events:none;
+      z-index: 3000;
+      filter: drop-shadow(0 6px 18px rgba(0,0,0,.25));
+    }
+    @keyframes fall{
+      to{ transform: translateY(calc(100vh + 160px)) rotate(360deg); }
+    }
+
+    /* animacja po kliknięciu TAK */
+    @keyframes loveEnter{
+      from{ opacity:0; transform: translateY(14px) scale(.985); filter: blur(2px); }
+      to{ opacity:1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes loveGlow{
+      0%{ box-shadow: 0 0 0 rgba(42,167,255,0); }
+      40%{ box-shadow: 0 0 80px rgba(42,167,255,.22); }
+      100%{ box-shadow: 0 0 0 rgba(42,167,255,0); }
+    }
+    #screenLove.active{
+      animation: loveEnter .50s ease-out both;
+    }
+    body.loveMode .card{
+      animation: loveGlow .85s ease-out both;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-photo"></div>
+
+  <div class="wrap">
+    <div class="card">
+
+      <section class="screen active" id="screenQuestion">
+        <div class="heroSlot">
+          <img src="assets/cat.gif" alt=""
+               onerror="this.style.display='none'; document.getElementById('heroPh').style.display='block';">
+          <div id="heroPh" class="heroPlaceholder" style="display:none;">
+          </div>
+        </div>
+
+        <h1 class="title" style="text-align:center;">
+          Kotusiu, zostaniesz moją walentynką? 💞
+        </h1>
+
+        <div class="actions" id="actionsRow">
+          <button class="yes" id="yesBtn">Tak</button>
+          <button class="no" id="noBtn" aria-label="Nie">Nie</button>
+        </div>
+
+        <p class="muted" style="text-align:center; margin-top:14px;">
+          (Nie próbuj klikać Nie 😼)
+        </p>
+      </section>
+
+      <section class="screen" id="screenLove">
+        <div class="loveStack">
+          <h1 class="title">Kocham Cię najmooooocniej na świecie 😻</h1>
+
+          <div class="photo">
+            <img src="assets/nasze_zdjecie.jpg" alt="Nasze zdjęcie">
+          </div>
+
+          <p class="muted">
+            PS. Jesteś cudowna, kochana, milusia, mięciutka, pachnąca i słodziutka no po prostu nic tylko cię kochać 😻
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    const screenQuestion = document.getElementById("screenQuestion");
+    const screenLove = document.getElementById("screenLove");
+
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const actionsRow = document.getElementById("actionsRow");
+
+    let enabled = true;
+
+    // TAK jako latający + skala
+    let yesScale = 1;
+    let yesIsFlying = false;
+    let yesBaseW = 0;
+    let yesBaseH = 0;
+    let yesPlaceholder = null;
+
+    // NIE jako latający
+    let noIsFlying = false;
+    let noPlaceholder = null;
+
+    let lastChaseAt = 0;
+
+    // serca: burst + nieskończony deszcz po kliknięciu TAK
+    let heartRainTimer = null;
+
+    function showScreen(el){
+      [screenQuestion, screenLove].forEach(s => s.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    function clamp(v, a, b){ return Math.min(b, Math.max(a, v)); }
+
+    function makeYesFlying(){
+      if(yesIsFlying) return;
+
+      const r = yesBtn.getBoundingClientRect();
+      yesBaseW = r.width;
+      yesBaseH = r.height;
+
+      yesPlaceholder = document.createElement("span");
+      yesPlaceholder.className = "btnPlaceholder";
+      yesPlaceholder.style.width = r.width + "px";
+      yesPlaceholder.style.height = r.height + "px";
+      actionsRow.insertBefore(yesPlaceholder, yesBtn);
+
+      document.body.appendChild(yesBtn);
+      yesBtn.classList.add("flying");
+      yesBtn.style.width = r.width + "px";
+      yesBtn.style.height = r.height + "px";
+      yesBtn.style.left = (r.left + r.width/2) + "px";
+      yesBtn.style.top  = (r.top  + r.height/2) + "px";
+
+      yesIsFlying = true;
+    }
+
+    function makeNoFlying(){
+      if(noIsFlying) return;
+
+      const r = noBtn.getBoundingClientRect();
+
+      noPlaceholder = document.createElement("span");
+      noPlaceholder.className = "btnPlaceholder";
+      noPlaceholder.style.width = r.width + "px";
+      noPlaceholder.style.height = r.height + "px";
+      actionsRow.appendChild(noPlaceholder);
+
+      document.body.appendChild(noBtn);
+      noBtn.classList.add("flying");
+      noBtn.style.width = r.width + "px";
+      noBtn.style.height = r.height + "px";
+      noBtn.style.left = r.left + "px";
+      noBtn.style.top  = r.top + "px";
+
+      noIsFlying = true;
+    }
+
+    function pickNoPosition(px, py){
+      const pad = 22;
+      const bw = noBtn.offsetWidth || 90;
+      const bh = noBtn.offsetHeight || 44;
+
+      const minX = pad;
+      const minY = pad;
+      const maxX = Math.max(pad, window.innerWidth - bw - pad);
+      const maxY = Math.max(pad, window.innerHeight - bh - pad);
+
+      const curX = parseFloat(noBtn.style.left || "0");
+      const curY = parseFloat(noBtn.style.top || "0");
+
+      let best = {x: clamp(curX, minX, maxX), y: clamp(curY, minY, maxY), score: -1};
+
+      for(let i=0;i<40;i++){
+        const x = Math.random() * (maxX - minX) + minX;
+        const y = Math.random() * (maxY - minY) + minY;
+
+        const cx = x + bw/2;
+        const cy = y + bh/2;
+
+        const distPointer = Math.hypot(cx - px, cy - py);
+        const distEdge = Math.min(x - minX, maxX - x, y - minY, maxY - y);
+        const distCur = Math.hypot(x - curX, y - curY);
+
+        const edgePenalty = distEdge < 50 ? -900 : 0;
+        const score = distPointer * 1.0 + distEdge * 2.4 + distCur * 0.25 + edgePenalty;
+
+        if(score > best.score){
+          best = {x, y, score};
+        }
+      }
+      return {x: best.x, y: best.y};
+    }
+
+    function moveNoAway(ev){
+      if(!enabled) return;
+
+      makeNoFlying();
+
+      const px = (ev && typeof ev.clientX === "number") ? ev.clientX : window.innerWidth / 2;
+      const py = (ev && typeof ev.clientY === "number") ? ev.clientY : window.innerHeight / 2;
+
+      const pos = pickNoPosition(px, py);
+      noBtn.style.left = pos.x + "px";
+      noBtn.style.top  = pos.y + "px";
+    }
+
+    function growYes(){
+      if(!enabled) return;
+
+      makeYesFlying();
+
+      yesScale = yesScale * 1.22;
+      yesBtn.style.setProperty("--yesScale", yesScale.toFixed(3));
+
+      const scaledW = yesBaseW * yesScale;
+      const scaledH = yesBaseH * yesScale;
+
+      const enoughW = scaledW >= window.innerWidth * 1.03;
+      const enoughH = scaledH >= window.innerHeight * 0.72;
+
+      if(yesScale >= 7 || (enoughW && enoughH)){
+        yesBtn.classList.add("fullscreen");
+      }
+    }
+
+    function spawnHeart(xvw, delayMs, burst=false){
+      setTimeout(() => {
+        const el = document.createElement("div");
+        el.className = "heart";
+        el.textContent = Math.random() > 0.5 ? "💗" : "💘";
+        el.style.left = xvw + "vw";
+
+        const size = (burst ? 16 : 12) + Math.random() * (burst ? 36 : 26);
+        el.style.fontSize = size + "px";
+
+        const dur = (burst ? 1.6 : 2.2) + Math.random() * (burst ? 2.0 : 3.0);
+        el.style.animationDuration = dur + "s";
+
+        el.style.opacity = (burst ? 0.28 : 0.16) + Math.random() * (burst ? 0.40 : 0.24);
+
+        document.body.appendChild(el);
+        el.addEventListener("animationend", () => el.remove());
+      }, delayMs);
+    }
+
+    function heartBurst(){
+      const count = 110;
+      for(let i=0;i<count;i++){
+        spawnHeart(Math.random() * 100, Math.random() * 650, true);
+      }
+    }
+
+    function startHeartRain(){
+      if(heartRainTimer) return;
+      heartRainTimer = setInterval(() => {
+        spawnHeart(Math.random() * 100, 0, false);
+      }, 140);
+    }
+
+    // TAK
+    yesBtn.addEventListener("click", () => {
+      if(!enabled) return;
+
+      enabled = false;
+
+      document.body.classList.add("loveMode");
+
+      heartBurst();
+      startHeartRain();
+
+      showScreen(screenLove);
+
+      // schowaj latające elementy
+      yesBtn.style.display = "none";
+      noBtn.style.display = "none";
+      if(yesPlaceholder) yesPlaceholder.style.display = "none";
+      if(noPlaceholder) noPlaceholder.style.display = "none";
+    });
+
+    // NIE
+    noBtn.addEventListener("pointerenter", (e) => {
+      moveNoAway(e);
+    });
+
+    noBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      moveNoAway(e);
+      growYes();
+    }, {passive:false});
+
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      moveNoAway(e);
+      growYes();
+    });
+
+    // gonienie myszką
+    window.addEventListener("pointermove", (e) => {
+      if(!enabled) return;
+      if(!noIsFlying) return;
+
+      const r = noBtn.getBoundingClientRect();
+      const cx = r.left + r.width/2;
+      const cy = r.top + r.height/2;
+      const d = Math.hypot(cx - e.clientX, cy - e.clientY);
+
+      if(d > 240) return;
+
+      const now = performance.now();
+      if(now - lastChaseAt < 85) return;
+      lastChaseAt = now;
+
+      moveNoAway(e);
+    });
+
+    // trzymanie w ekranie po resize
+    window.addEventListener("resize", () => {
+      if(noIsFlying){
+        const pad = 22;
+        const bw = noBtn.offsetWidth || 90;
+        const bh = noBtn.offsetHeight || 44;
+
+        const maxX = Math.max(pad, window.innerWidth - bw - pad);
+        const maxY = Math.max(pad, window.innerHeight - bh - pad);
+
+        const curX = parseFloat(noBtn.style.left || "0");
+        const curY = parseFloat(noBtn.style.top || "0");
+
+        noBtn.style.left = clamp(curX, pad, maxX) + "px";
+        noBtn.style.top  = clamp(curY, pad, maxY) + "px";
+      }
+    });
+
+    // jeśli kiedyś utknie w trybie klik
+    window.addEventListener("blur", () => {
+      document.body.style.cursor = 'url("assets/kursor.png") 0 0, auto';
+    });
+  </script>
+</body>
+</html>
